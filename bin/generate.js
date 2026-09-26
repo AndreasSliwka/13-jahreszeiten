@@ -126,13 +126,13 @@ fs.mkdirSync(path.resolve(outputDir), { recursive: true });
 const siteTitle = data.siteTitle ?? '13 Jahreszeiten';
 
 // index.html — most recent season, site title as page title
-generatePage(seasons[0], seasons.slice(1), 'index.html', siteTitle);
+generatePage(seasons[0], seasons, 'index.html', siteTitle);
 
 // One page per season: episode N/M
 for (let i = 0; i < seasons.length; i++) {
   generatePage(
     seasons[i],
-    seasons.slice(i + 1),
+    seasons.slice(i),
     seasonFilename(seasons[i].seasonNumber),
     `episode ${seasons[i].seasonNumber}`
   );
