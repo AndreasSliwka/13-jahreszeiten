@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{SITE_TITLE}}</title>
+  <title>{{PAGE_TITLE}}</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -195,6 +195,11 @@
       gap: 16px;
     }
 
+    a.past__item {
+      display: block;
+      text-decoration: none;
+    }
+
     .past__item {
       position: relative;
       overflow: hidden;
@@ -346,10 +351,10 @@
       <p class="past__label">Frühere Werke</p>
       <div class="past__grid">
         <!-- TEMPLATE:PAST_ITEM
-        <div class="past__item" title="{{DESCRIPTION}}">
+        <a class="past__item" href="{{PAGE_URL}}" title="{{DESCRIPTION}}">
           <img src="{{IMAGE}}" alt="{{TITLE}}" />
           <div class="past__item-label">Saison {{SEASON_NUM}} &middot; {{TITLE}} &middot; {{ARTIST}}</div>
-        </div>
+        </a>
         -->
         {{PAST_WORKS}}
       </div>

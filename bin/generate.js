@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// generate.js — rebuilds html/index.html from a JSON data file and an HTML template
+// generate.js — builds html/index.html + one page per season from a JSON data file and an HTML template
 'use strict';
 
 const fs   = require('fs');
@@ -14,16 +14,9 @@ function flag(name) {
   return (i !== -1 && argv[i + 1]) ? argv[i + 1] : null;
 }
 
-const dataPath     = flag('--data') ?? path.resolve(__dirname, '..', 'src' ,'seasons.json');
-const templatePath = flag('--template') ?? path.resolve(__dirname, '..', 'src' ,'template.html');
-const outputPath   = flag('--output')   ?? path.resolve(__dirname, '..', 'html', 'index.html');
-
-if (!dataPath) {
-  process.stderr.write(
-    'Usage: generate.js [--data <data.json>] [--template <file>] [--output <file>]\n'
-  );
-  process.exit(1);
-}
+const dataPath     = flag('--data')        ?? path.resolve(__dirname, '..', 'src', 'seasons.json');
+const templatePath = flag('--template')    ?? path.resolve(__dirname, '..', 'src', 'template.html');
+const outputDir    = flag('--output-dir')  ?? path.resolve(__dirname, '..', 'html');
 
 // ── LOAD DATA ────────────────────────────────────────────────────────────────
 
@@ -60,7 +53,6 @@ function countdownLabel(item) {
   if (daysLeft  > 1)  return `Noch ${daysLeft} Tage`;
   if (daysLeft === 1) return 'Morgen letzter Tag';
   if (daysLeft === 0) return 'Letzter Tag';
-  // already finished — show the full date range
   return `${formatDE(item.dateFrom)}\u2013${formatDE(item.dateTo)}`;
 }
 
@@ -74,9 +66,7 @@ const subMatch = tpl.match(/<!--\s*TEMPLATE:PAST_ITEM\s*([\s\S]*?)-->/);
 const itemTpl  = subMatch?.[1]?.trim() ?? '';
 if (subMatch) tpl = tpl.replace(subMatch[0], '');
 
-// ── BUILD VALUES ─────────────────────────────────────────────────────────────
-
-const current = seasons[0];
+// ── HELPERS ──────────────────────────────────────────────────────────────────
 
 function fill(template, vars) {
   return template.replace(/{{(\w+)}}/g, (_, key) => vars[key] ?? '');
@@ -87,6 +77,11 @@ function artistLink(item) {
   return `<a href="${item.artist_url}" target="_blank" rel="noopener noreferrer">${item.artist}</a>`;
 }
 
+// "07/26" → "07-26.html"
+function seasonFilename(seasonNumber) {
+  return seasonNumber.replace('/', '-') + '.html';
+}
+
 function renderPastItem(item) {
   return fill(itemTpl, {
     IMAGE:        item.image,
@@ -95,32 +90,50 @@ function renderPastItem(item) {
     ARTIST_LINK:  artistLink(item),
     DESCRIPTION:  item.description ?? '',
     SEASON_NUM:   item.seasonNumber,
+    PAGE_URL:     seasonFilename(item.seasonNumber),
     DATE_FROM:    formatDE(item.dateFrom),
     DATE_TO:      formatDE(item.dateTo),
   });
 }
 
-const pastHtml = seasons.slice(1).map(renderPastItem).join('\n');
+// ── PAGE GENERATOR ───────────────────────────────────────────────────────────
 
-const vars = {
-  SITE_TITLE:            data.siteTitle ?? '13 Jahreszeiten',
-  CURRENT_IMAGE:         current.image,
-  CURRENT_IMAGE_ALT:     `${current.title} \u2013 ${current.artist}`,
-  CURRENT_TITLE:         current.title,
-  CURRENT_ARTIST:        current.artist,
-  CURRENT_ARTIST_LINK:   artistLink(current),
-  CURRENT_DESCRIPTION:   current.description ?? '',
-  SEASON_NUMBER:         current.seasonNumber,
-  DATE_RANGE:            `${formatDE(current.dateFrom)}\u2013${formatDE(current.dateTo)}`,
-  DAYS_REMAINING_LABEL:  countdownLabel(current),
-  PAST_WORKS:            pastHtml,
-};
+function generatePage(item, pastItems, filename, pageTitle) {
+  const output = fill(tpl, {
+    PAGE_TITLE:           pageTitle,
+    SITE_TITLE:           data.siteTitle ?? '13 Jahreszeiten',
+    CURRENT_IMAGE:        item.image,
+    CURRENT_IMAGE_ALT:    `${item.title} \u2013 ${item.artist}`,
+    CURRENT_TITLE:        item.title,
+    CURRENT_ARTIST:       item.artist,
+    CURRENT_ARTIST_LINK:  artistLink(item),
+    CURRENT_DESCRIPTION:  item.description ?? '',
+    SEASON_NUMBER:        item.seasonNumber,
+    DATE_RANGE:           `${formatDE(item.dateFrom)}\u2013${formatDE(item.dateTo)}`,
+    DAYS_REMAINING_LABEL: countdownLabel(item),
+    PAST_WORKS:           pastItems.map(renderPastItem).join('\n'),
+  });
 
-// ── RENDER & WRITE ───────────────────────────────────────────────────────────
+  const outPath = path.join(path.resolve(outputDir), filename);
+  fs.writeFileSync(outPath, output, 'utf8');
+  process.stdout.write(`✓  ${outPath}\n`);
+}
 
-const output = fill(tpl, vars);
+// ── WRITE ────────────────────────────────────────────────────────────────────
 
-const outAbs = path.resolve(outputPath);
-fs.mkdirSync(path.dirname(outAbs), { recursive: true });
-fs.writeFileSync(outAbs, output, 'utf8');
-process.stdout.write(`✓  ${outAbs}\n`);
+fs.mkdirSync(path.resolve(outputDir), { recursive: true });
+
+const siteTitle = data.siteTitle ?? '13 Jahreszeiten';
+
+// index.html — most recent season, site title as page title
+generatePage(seasons[0], seasons.slice(1), 'index.html', siteTitle);
+
+// One page per season: episode N/M
+for (let i = 0; i < seasons.length; i++) {
+  generatePage(
+    seasons[i],
+    seasons.slice(i + 1),
+    seasonFilename(seasons[i].seasonNumber),
+    `episode ${seasons[i].seasonNumber}`
+  );
+}
