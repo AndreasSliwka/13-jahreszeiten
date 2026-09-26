@@ -191,8 +191,16 @@
 
     .past__grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: 1fr;
       gap: 16px;
+    }
+
+    @media (min-width: 560px) {
+      .past__grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+      .past__grid { grid-template-columns: repeat(3, 1fr); }
     }
 
     a.past__item {
@@ -354,7 +362,7 @@
         <a class="past__item" href="01-26.html" title="Serendipity oder Serendipität: die unerwartete Entdeckung, der glückliche Zufall - und dazu der Mut und der offene Geist, diesen zu erkennen und aktiv zu nutzen<br><br>Das Wort ist abgeleitet aus dem persischen Märchen „Die Prinzen von Serendip“, in dem die Helden Entdeckungen machen und versteckte Hinweise entschlüsseln. Serendip war ein alter Name für das Land Sri Lanka / Ceylon.">
           <img src="Serendipity.small.png" alt="Serendipity" />
           <div class="past__item-label">Saison 01/26 &middot; Serendipity &middot; (Familienbesitz)</div>
-        </a>
+        </div>
       </div>
     </div>
   </section>

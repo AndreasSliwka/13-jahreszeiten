@@ -191,8 +191,16 @@
 
     .past__grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: 1fr;
       gap: 16px;
+    }
+
+    @media (min-width: 560px) {
+      .past__grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+      .past__grid { grid-template-columns: repeat(3, 1fr); }
     }
 
     a.past__item {
@@ -354,7 +362,7 @@
         <a class="past__item" href="{{PAGE_URL}}" title="{{DESCRIPTION}}">
           <img src="{{IMAGE}}" alt="{{TITLE}}" />
           <div class="past__item-label">Saison {{SEASON_NUM}} &middot; {{TITLE}} &middot; {{ARTIST}}</div>
-        </a>
+        </div>
         -->
         {{PAST_WORKS}}
       </div>
