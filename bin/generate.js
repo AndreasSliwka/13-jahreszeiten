@@ -2,8 +2,9 @@
 // generate.js — builds html/index.html + one page per season from a JSON data file and an HTML template
 'use strict';
 
-const fs   = require('fs');
-const path = require('path');
+const fs           = require('fs');
+const path         = require('path');
+const { execSync } = require('child_process');
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 
@@ -56,6 +57,51 @@ function countdownLabel(item) {
   return `${formatDE(item.dateFrom)}\u2013${formatDE(item.dateTo)}`;
 }
 
+// ── IMAGE HELPERS ─────────────────────────────────────────────────────────────
+
+// "dir/image.png" → "dir/image.small.png"
+function smallPath(imgPath) {
+  const ext = path.extname(imgPath);
+  return imgPath.slice(0, -ext.length) + '.small' + ext;
+}
+
+// Resize imgPath → smallPath at 400×300 using sips (macOS built-in).
+// Skips if the small file already exists and is newer than the original.
+function ensureSmall(imgPath) {
+  const absOrig  = path.resolve(outputDir, imgPath);
+  const absSmall = path.resolve(outputDir, smallPath(imgPath));
+  const rel      = f => path.relative(process.cwd(), f);
+
+  if (!fs.existsSync(absOrig)) {
+    process.stderr.write(`⚠  not found, skipping: ${rel(absOrig)}\n`);
+    return;
+  }
+
+  if (fs.existsSync(absSmall)) {
+    const origMtime  = fs.statSync(absOrig).mtimeMs;
+    const smallMtime = fs.statSync(absSmall).mtimeMs;
+    if (smallMtime >= origMtime) {
+      process.stdout.write(`–  ${rel(absSmall)} (up to date)\n`);
+      return;
+    }
+  }
+
+  execSync(
+    `sips -z 300 400 ${JSON.stringify(absOrig)} --out ${JSON.stringify(absSmall)}`,
+    { stdio: 'pipe' }
+  );
+  process.stdout.write(`→  ${rel(absSmall)}\n`);
+}
+
+// ── PREPROCESS: resize all images ────────────────────────────────────────────
+
+fs.mkdirSync(path.resolve(outputDir), { recursive: true });
+
+const uniqueImages = [...new Set(seasons.map(s => s.image))];
+for (const img of uniqueImages) {
+  ensureSmall(img);
+}
+
 // ── LOAD TEMPLATE ────────────────────────────────────────────────────────────
 
 let tpl = fs.readFileSync(path.resolve(templatePath), 'utf8');
@@ -84,7 +130,7 @@ function seasonFilename(seasonNumber) {
 
 function renderPastItem(item) {
   return fill(itemTpl, {
-    IMAGE:        item.image,
+    IMAGE:        smallPath(item.image),   // thumbnail for the grid
     TITLE:        item.title,
     ARTIST:       item.artist,
     ARTIST_LINK:  artistLink(item),
@@ -116,12 +162,10 @@ function generatePage(item, pastItems, filename, pageTitle) {
 
   const outPath = path.join(path.resolve(outputDir), filename);
   fs.writeFileSync(outPath, output, 'utf8');
-  process.stdout.write(`✓  ${outPath}\n`);
+  process.stdout.write(`✓  ${path.relative(process.cwd(), outPath)}\n`);
 }
 
 // ── WRITE ────────────────────────────────────────────────────────────────────
-
-fs.mkdirSync(path.resolve(outputDir), { recursive: true });
 
 const siteTitle = data.siteTitle ?? '13 Jahreszeiten';
 
