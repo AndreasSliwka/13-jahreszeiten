@@ -1,9 +1,9 @@
 {
   "siteTitle": "13 Jahreszeiten",
-  "seasons": [
+  "works": [
     {
-      "seasonNumber": "01/26",
-      "image": "Serendipity.png",
+      "episode": "01/26",
+      "fullSizeImage": "Serendipity.png",
       "title": "Serendipity",
       "artist": "(Familienbesitz)",
       "artist_url": "",

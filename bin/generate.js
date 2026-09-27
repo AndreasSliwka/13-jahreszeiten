@@ -22,10 +22,10 @@ const outputDir    = flag('--output-dir')  ?? path.resolve(__dirname, '..', 'htm
 // ── LOAD DATA ────────────────────────────────────────────────────────────────
 
 const data    = JSON.parse(fs.readFileSync(path.resolve(dataPath), 'utf8'));
-const seasons = data.seasons ?? [];
+const works = data.works ?? [];
 
-if (!seasons.length) {
-  process.stderr.write('Error: no seasons found in data file\n');
+if (!works.length) {
+  process.stderr.write('Error: no works found in data file\n');
   process.exit(1);
 }
 
@@ -97,7 +97,7 @@ function ensureSmall(imgPath) {
 
 fs.mkdirSync(path.resolve(outputDir), { recursive: true });
 
-const uniqueImages = [...new Set(seasons.map(s => s.image))];
+const uniqueImages = [...new Set(works.map(w => w.fullSizeImage))];
 for (const img of uniqueImages) {
   ensureSmall(img);
 }
@@ -124,19 +124,19 @@ function artistLink(item) {
 }
 
 // "07/26" → "07-26.html"
-function seasonFilename(seasonNumber) {
-  return seasonNumber.replace('/', '-') + '.html';
+function episodeFilename(episode) {
+  return episode.replace('/', '-') + '.html';
 }
 
 function renderPastItem(item) {
   return fill(itemTpl, {
-    IMAGE:        smallPath(item.image),   // thumbnail for the grid
+    IMAGE:        smallPath(item.fullSizeImage),   // thumbnail for the grid
     TITLE:        item.title,
     ARTIST:       item.artist,
     ARTIST_LINK:  artistLink(item),
     DESCRIPTION:  item.description ?? '',
-    SEASON_NUM:   item.seasonNumber,
-    PAGE_URL:     seasonFilename(item.seasonNumber),
+    SEASON_NUM:   item.episode,
+    PAGE_URL:     episodeFilename(item.episode),
     DATE_FROM:    formatDE(item.dateFrom),
     DATE_TO:      formatDE(item.dateTo),
   });
@@ -148,13 +148,13 @@ function generatePage(item, pastItems, filename, pageTitle) {
   const output = fill(tpl, {
     PAGE_TITLE:           pageTitle,
     SITE_TITLE:           data.siteTitle ?? '13 Jahreszeiten',
-    CURRENT_IMAGE:        item.image,
+    CURRENT_IMAGE:        item.fullSizeImage,
     CURRENT_IMAGE_ALT:    `${item.title} \u2013 ${item.artist}`,
     CURRENT_TITLE:        item.title,
     CURRENT_ARTIST:       item.artist,
     CURRENT_ARTIST_LINK:  artistLink(item),
     CURRENT_DESCRIPTION:  item.description ?? '',
-    SEASON_NUMBER:        item.seasonNumber,
+    SEASON_NUMBER:        item.episode,
     DATE_RANGE:           `${formatDE(item.dateFrom)}\u2013${formatDE(item.dateTo)}`,
     DAYS_REMAINING_LABEL: countdownLabel(item),
     PAST_WORKS:           pastItems.map(renderPastItem).join('\n'),
@@ -169,15 +169,15 @@ function generatePage(item, pastItems, filename, pageTitle) {
 
 const siteTitle = data.siteTitle ?? '13 Jahreszeiten';
 
-// index.html — most recent season, site title as page title
-generatePage(seasons[0], seasons, 'index.html', siteTitle);
+// index.html — most recent work, site title as page title
+generatePage(works[0], works, 'index.html', siteTitle);
 
-// One page per season: episode N/M
-for (let i = 0; i < seasons.length; i++) {
+// One page per work: episode N/M
+for (let i = 0; i < works.length; i++) {
   generatePage(
-    seasons[i],
-    seasons.slice(i),
-    seasonFilename(seasons[i].seasonNumber),
-    `episode ${seasons[i].seasonNumber}`
+    works[i],
+    works.slice(i),
+    episodeFilename(works[i].episode),
+    `episode ${works[i].episode}`
   );
 }
