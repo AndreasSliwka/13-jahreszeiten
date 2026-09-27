@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// generate.js — builds html/index.html + one page per season from a JSON data file and an HTML template
+// generate.js — clears html/, copies assets, then builds index.html + one page per work
 'use strict';
 
 const fs           = require('fs');
@@ -17,11 +17,13 @@ function flag(name) {
 
 const dataPath     = flag('--data')        ?? path.resolve(__dirname, '..', 'src', 'seasons.json');
 const templatePath = flag('--template')    ?? path.resolve(__dirname, '..', 'src', 'template.html');
-const outputDir    = flag('--output-dir')  ?? path.resolve(__dirname, '..', 'html');
+const outputDir    = path.resolve(flag('--output-dir')  ?? path.resolve(__dirname, '..', 'html'));
+const bilderDir    = path.resolve(flag('--bilder-dir')  ?? path.resolve(__dirname, '..', 'bilder'));
+const srcDir       = path.resolve(path.dirname(dataPath));
 
 // ── LOAD DATA ────────────────────────────────────────────────────────────────
 
-const data    = JSON.parse(fs.readFileSync(path.resolve(dataPath), 'utf8'));
+const data  = JSON.parse(fs.readFileSync(path.resolve(dataPath), 'utf8'));
 const works = data.works ?? [];
 
 if (!works.length) {
@@ -59,47 +61,58 @@ function countdownLabel(item) {
 
 // ── IMAGE HELPERS ─────────────────────────────────────────────────────────────
 
-// "dir/image.png" → "dir/image.small.png"
+// "image.png" → "image.small.png"
 function smallPath(imgPath) {
   const ext = path.extname(imgPath);
   return imgPath.slice(0, -ext.length) + '.small' + ext;
 }
 
-// Resize imgPath → smallPath at 400×300 using sips (macOS built-in).
-// Skips if the small file already exists and is newer than the original.
-function ensureSmall(imgPath) {
-  const absOrig  = path.resolve(outputDir, imgPath);
-  const absSmall = path.resolve(outputDir, smallPath(imgPath));
-  const rel      = f => path.relative(process.cwd(), f);
-
-  if (!fs.existsSync(absOrig)) {
-    process.stderr.write(`⚠  not found, skipping: ${rel(absOrig)}\n`);
-    return;
+// Copy a single image from bilderDir to outputDir
+function copyImage(imgPath) {
+  const src = path.join(bilderDir, imgPath);
+  const dst = path.join(outputDir, imgPath);
+  if (!fs.existsSync(src)) {
+    process.stderr.write(`⚠  not found in bilder/: ${imgPath}\n`);
+    return false;
   }
+  fs.copyFileSync(src, dst);
+  process.stdout.write(`→  bilder/${imgPath}\n`);
+  return true;
+}
 
-  if (fs.existsSync(absSmall)) {
-    const origMtime  = fs.statSync(absOrig).mtimeMs;
-    const smallMtime = fs.statSync(absSmall).mtimeMs;
-    if (smallMtime >= origMtime) {
-      process.stdout.write(`–  ${rel(absSmall)} (up to date)\n`);
-      return;
-    }
-  }
-
+// Resize outputDir/imgPath → outputDir/smallPath(imgPath) at 400×300 using sips (macOS built-in)
+function resizeSmall(imgPath) {
+  const absOrig  = path.join(outputDir, imgPath);
+  const absSmall = path.join(outputDir, smallPath(imgPath));
+  if (!fs.existsSync(absOrig)) return;
   execSync(
     `sips -z 300 400 ${JSON.stringify(absOrig)} --out ${JSON.stringify(absSmall)}`,
     { stdio: 'pipe' }
   );
-  process.stdout.write(`→  ${rel(absSmall)}\n`);
+  process.stdout.write(`→  ${smallPath(imgPath)} (400×300)\n`);
 }
 
-// ── PREPROCESS: resize all images ────────────────────────────────────────────
+// ── STEP 1: clear output directory ───────────────────────────────────────────
 
-fs.mkdirSync(path.resolve(outputDir), { recursive: true });
+fs.rmSync(outputDir, { recursive: true, force: true });
+fs.mkdirSync(outputDir, { recursive: true });
+process.stdout.write(`✓  cleared html/\n`);
+
+// ── STEP 2: copy static files from src/ ──────────────────────────────────────
+
+for (const file of ['robots.txt']) {
+  const src = path.join(srcDir, file);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join(outputDir, file));
+    process.stdout.write(`→  ${file}\n`);
+  }
+}
+
+// ── STEP 3: copy + resize images from bilder/ ────────────────────────────────
 
 const uniqueImages = [...new Set(works.map(w => w.fullSizeImage))];
 for (const img of uniqueImages) {
-  ensureSmall(img);
+  if (copyImage(img)) resizeSmall(img);
 }
 
 // ── LOAD TEMPLATE ────────────────────────────────────────────────────────────
@@ -130,7 +143,7 @@ function episodeFilename(episode) {
 
 function renderPastItem(item) {
   return fill(itemTpl, {
-    IMAGE:        smallPath(item.fullSizeImage),   // thumbnail for the grid
+    IMAGE:        smallPath(item.fullSizeImage),
     TITLE:        item.title,
     ARTIST:       item.artist,
     ARTIST_LINK:  artistLink(item),
@@ -142,7 +155,7 @@ function renderPastItem(item) {
   });
 }
 
-// ── PAGE GENERATOR ───────────────────────────────────────────────────────────
+// ── STEP 4: generate HTML pages ───────────────────────────────────────────────
 
 function generatePage(item, pastItems, filename, pageTitle) {
   const output = fill(tpl, {
@@ -160,12 +173,10 @@ function generatePage(item, pastItems, filename, pageTitle) {
     PAST_WORKS:           pastItems.map(renderPastItem).join('\n'),
   });
 
-  const outPath = path.join(path.resolve(outputDir), filename);
+  const outPath = path.join(outputDir, filename);
   fs.writeFileSync(outPath, output, 'utf8');
-  process.stdout.write(`✓  ${path.relative(process.cwd(), outPath)}\n`);
+  process.stdout.write(`✓  ${filename}\n`);
 }
-
-// ── WRITE ────────────────────────────────────────────────────────────────────
 
 const siteTitle = data.siteTitle ?? '13 Jahreszeiten';
 
