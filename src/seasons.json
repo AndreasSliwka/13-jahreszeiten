@@ -2,6 +2,36 @@
   "siteTitle": "13 Jahreszeiten",
   "works": [
     {
+      "episode": "04/26",
+      "fullSizeImage": "Gewebe.jpg",
+      "title": "Gewebe",
+      "artist": "Lotte Niegel",
+      "artist_url": "",
+      "dateFrom": "2026-12-18",
+      "dateTo": "2027-01-16",
+      "description": "Dazwischen oder dahinter?<br><br>Schutz oder Enge?<br><br>Ich oder Andere?<br><br>Mich interessieren Gefühle, die sich nur schwer in Worte fassen lassen"
+    },
+    {
+      "episode": "03/26",
+      "fullSizeImage": "ZuVieleHelden.jpg",
+      "title": "Zu Viele Helden",
+      "artist": "Rold Habel",
+      "artist_url": "",
+      "dateFrom": "2026-11-21",
+      "dateTo": "2026-12-18",
+      "description": "Meine Postkarten sind mir mein Tagebuch<br><br>In schlechten Zeiten fallen mir meine Rettungsfantasien auf<br><br>Helden kann ich nicht im Internet bestellen<br><br>Meine Schwächen, Zweifel und Ängste sind mir verlässliche Begleiter und sie brauchen keinen Applaus"
+    },
+    {
+      "episode": "02/26",
+      "fullSizeImage": "Nurtsveri.jpg",
+      "title": "Nurtsveri",
+      "artist": "Eda Keskin",
+      "artist_url": "https://www.instagram.com/nolimitxyz/",
+      "dateFrom": "2026-10-24",
+      "dateTo": "2026-11-20",
+      "description": "Nurtsveri (georgisch: Lichtgipfel): Eine Landschaft geprägt von Erinnerungen an die Heimat."
+    },
+    {
       "episode": "01/26",
       "fullSizeImage": "Serendipity.png",
       "title": "Serendipity",

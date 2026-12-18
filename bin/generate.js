@@ -187,7 +187,7 @@ generatePage(works[0], works, 'index.html', siteTitle);
 for (let i = 0; i < works.length; i++) {
   generatePage(
     works[i],
-    works.slice(i),
+    works,
     episodeFilename(works[i].episode),
     `episode ${works[i].episode}`
   );

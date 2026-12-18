@@ -12,4 +12,4 @@ SFTP_COMMANDS
 
 grep . $TMP_FILE
 
-sftp -b $TMP_FILE a747993@access-5014187981.ud-webspace.de
+sftp -b $TMP_FILE -i ~/.ssh/macmini a747993@access-5014187981.ud-webspace.de
